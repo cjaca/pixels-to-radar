@@ -12,7 +12,7 @@ camera ─▶ decode ─▶ YOLO26 detect ─▶ ByteTrack ─▶ ground point �
 
 * Python 3.10+, `pip install ultralytics opencv-python numpy`
   (laptop CPU works; Apple Silicon uses its GPU automatically; NVIDIA GPU / Jetson best),
-* a sample clip from `../sample/` (45 s of day, 30 s of night; recorded from a 14th-floor window in Rzeszów, Poland, UniFi G6 PTZ, 4K 30 fps) — or your own camera,
+* a sample clip from `../sample/` (45 s of day, 30 s of night; recorded from a 14th-floor window in Rzeszów, Poland, [UniFi G6 PTZ](https://store.ui.com/us/en/products/uvc-g6-ptz), 4K 30 fps) — or your own camera,
 * a map with aerial imagery: Google Maps (satellite) or your national geoportal.
 
 The whole recipe for your own camera: [`../docs/BUILD-YOUR-OWN.md`](../docs/BUILD-YOUR-OWN.md).

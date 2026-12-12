@@ -5,7 +5,8 @@ no radar, no laser, no second camera, no number plates, nothing added to the roa
 
 It is the recipe behind the workshop *From Pixels to Radar* (Maker Faire Shenzhen, 13 December 2026).
 Everything here was built and measured on one real camera: a 4K security camera in a 14th-floor
-window above a city road in Rzeszów, Poland, with an NVIDIA Jetson Orin NX next to it.
+window above a city road in Rzeszów, Poland, with an NVIDIA Jetson Orin NX next to it
+([the exact camera and computer, with links](../README.md#the-hardware-we-used)).
 
 > This is a measuring experiment, not a legal speed camera. Certified speed cameras are tested and
 > checked regularly; this one has not been checked against a known speed yet (see [Limits](#limits)).

@@ -160,6 +160,15 @@ python -m tools.check_speeds                            # look at the database: 
 Measured on a MacBook: the day sample gives 37 vehicles, none without a speed, median 38.2 km/h, top 72.2 km/h; the night
 sample gives 3 vehicles, top 82.1 km/h. Your numbers should be within a few tenths of a km/h.
 
+## The hardware we used
+
+| | What | Details | Link |
+|---|---|---|---|
+| Camera | **Ubiquiti UniFi G6 PTZ** | 4K at 30 frames a second, RTSP stream, power over the network cable (PoE+). It can turn and zoom, but we keep it still: every move breaks the map | [store.ui.com](https://store.ui.com/us/en/products/uvc-g6-ptz) · [specification](https://techspecs.ui.com/unifi/cameras-nvrs/uvc-g6-ptz) |
+| Computer | **Seeed Studio reComputer Robotics J4012** | NVIDIA Jetson Orin NX with 16 GB of memory, up to 157 TOPS, JetPack 6.2 | [seeedstudio.com](https://www.seeedstudio.com/reComputer-Robotics-J4012-p-6505.html) |
+
+You do not need either of them to start: any camera with an RTSP stream will do, and a laptop can run the program.
+
 ## Docker and NVIDIA Jetson
 
 ```bash

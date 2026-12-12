@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+.env
+.DS_Store
+
+# The camera address (it usually has a password or a token inside): never in the repository.
+config.local.yaml
+*.local.yaml
+
+# What the app writes while it runs.
+data/
+*.db
+!sample/speedcam.db
+
+# Models: only the one the app uses is in the repository, the others download by themselves.
+*.pt
+!weights/yolo26s-ft2.pt
+*.onnx
+*.engine
+*.engine.log
+*.mlpackage/

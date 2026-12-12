@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1015" />
+  <title>Speed Camera — {{ place }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=12" />
+  <script src="{{ url_for('static', filename='vendor/chart-4.4.1.umd.js') }}"></script>
+</head>
+<body class="dashboard">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>
+          <circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1><span class="brand-word">SPEED CAMERA</span></h1>
+        <span class="subtitle">{{ place }}</span>
+      </div>
+    </div>
+    <nav class="topbar-actions">
+      <a class="nav-link" href="/gallery">Gallery</a>
+      <a class="nav-link" href="/calibrate">Calibration</a>
+    </nav>
+    <span id="status" class="status-pill">CONNECTING…</span>
+  </header>
+
+  <main class="workspace">
+    <section class="stage">
+      <aside class="metrics-panel">
+        <div class="panel-head">
+          <span class="panel-title">Operational metrics</span>
+          <span class="panel-meta">today</span>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric tile-primary">
+            <span class="metric-label">Passages</span>
+            <span id="today" class="metric-value">—</span>
+          </div>
+          <div class="metric dir-in">
+            <span id="dir-down-label" class="metric-label">inbound</span>
+            <span id="dir-down" class="metric-value">—</span>
+          </div>
+          <div class="metric dir-out">
+            <span id="dir-up-label" class="metric-label">outbound</span>
+            <span id="dir-up" class="metric-value">—</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Avg. speed</span>
+            <span id="avg" class="metric-value sm">—</span>
+          </div>
+          <div class="metric metric-max">
+            <span class="metric-label">Max. speed</span>
+            <span id="maxspeed" class="metric-value sm">—</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">In frame</span>
+            <span id="active" class="metric-value">—</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Detect FPS</span>
+            <span id="fps" class="metric-value">—</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Capture FPS</span>
+            <span id="capture-fps" class="metric-value sm">—</span>
+          </div>
+        </div>
+
+        <div class="panel-head sub">
+          <span class="panel-title">Classification</span>
+        </div>
+        <ul id="bytype" class="class-list"><li class="empty">—</li></ul>
+      </aside>
+
+      {% if live_preview %}
+      <div class="feed-panel">
+        <div class="panel-head">
+          <span class="panel-title">Live feed</span>
+          <div class="feed-head-right">
+            <span id="camera-res" class="panel-meta">—</span>
+            <button id="preview-toggle" type="button" class="preview-toggle" title="Turn off the preview to reduce CPU/GPU load">
+              Preview: ON
+            </button>
+          </div>
+        </div>
+        <div class="video-wrap">
+          <div id="stream-off" class="stream-off hidden">
+            <span class="stream-off-icon">◼</span>
+            <span>Preview disabled</span>
+            <small>Detection and counting keep running</small>
+          </div>
+          <img id="stream" src="" alt="Camera preview" />
+          <div class="feed-corner tl"></div>
+          <div class="feed-corner tr"></div>
+          <div class="feed-corner bl"></div>
+          <div class="feed-corner br"></div>
+          <div class="quality-control">
+            <button id="quality-btn" type="button" class="quality-btn" aria-haspopup="true" aria-expanded="false">
+              <span class="quality-icon">⚙</span>
+              <span id="quality-label">Auto</span>
+            </button>
+            <div id="quality-menu" class="quality-menu hidden" role="menu"></div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="feed-panel feed-panel--local">
+        <div class="panel-head">
+          <span class="panel-title">Live stream</span>
+          <span id="camera-res" class="panel-meta">—</span>
+        </div>
+        <div class="video-wrap video-wrap--placeholder">
+          <div class="stream-off">
+            <span class="stream-off-icon">▶</span>
+            <span>Overlay composited locally</span>
+            <small>Browser MJPEG preview is off (web.live_preview: false).</small>
+          </div>
+          <div class="feed-corner tl"></div>
+          <div class="feed-corner tr"></div>
+          <div class="feed-corner bl"></div>
+          <div class="feed-corner br"></div>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="analytics-row">
+      <div class="analytics-panel">
+        <div class="panel-head">
+          <span class="panel-title">Hourly traffic</span>
+          <span class="panel-meta">24h</span>
+        </div>
+        <canvas id="hourlyChart"></canvas>
+      </div>
+      <div class="analytics-panel">
+        <div class="panel-head">
+          <span class="panel-title">Daily history</span>
+          <span class="panel-meta">14 days</span>
+        </div>
+        <canvas id="dailyChart"></canvas>
+      </div>
+    </section>
+
+    <section class="events-row">
+      <div class="events-panel">
+        <div class="panel-head">
+          <span class="panel-title">Recent events</span>
+          <span class="panel-meta">feed</span>
+        </div>
+        <div class="table-wrap">
+          <table id="recent">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Speed</th>
+                <th>Direction</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="events-panel">
+        <div class="panel-head">
+          <span class="panel-title">Top speeds</span>
+          <div id="top-period" class="seg" role="group" aria-label="Period">
+            <button type="button" class="seg-btn" data-period="24h">24 h</button>
+            <button type="button" class="seg-btn" data-period="7d">7 d</button>
+            <button type="button" class="seg-btn" data-period="all">All</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="top-speeds">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Speed</th>
+                <th>When</th>
+                <th>Type</th>
+                <th>Video</th>
+              </tr>
+            </thead>
+            <tbody><tr><td colspan="5" class="td-empty">—</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+{% include "_lightbox.html" %}
+
+  <script src="{{ url_for('static', filename='lightbox.js') }}?v=1"></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v=10"></script>
+</body>
+</html>

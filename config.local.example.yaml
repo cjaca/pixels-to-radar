@@ -1,0 +1,10 @@
+# Your camera. Copy this file to config.local.yaml and put the real address there:
+#
+#   cp config.local.example.yaml config.local.yaml
+#
+# config.local.yaml is ignored by git. Never put the address in config.yaml, in code or in a
+# screenshot: it usually has a password or a token inside. If it ever leaks, change it on the camera.
+camera:
+  source: "rtsp://USER:PASSWORD@CAMERA-ADDRESS:554/STREAM"
+  # A second, smaller stream of the same camera, only for the picture on the dashboard (optional):
+  # preview_source: "rtsp://USER:PASSWORD@CAMERA-ADDRESS:554/SMALL-STREAM"

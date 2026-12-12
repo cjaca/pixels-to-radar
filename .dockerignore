@@ -1,0 +1,15 @@
+.git
+.venv
+venv
+env
+__pycache__
+*.pyc
+.DS_Store
+config.local.yaml
+*.local.yaml
+data/
+workshop/
+docs/
+*.onnx
+*.engine
+*.mlpackage

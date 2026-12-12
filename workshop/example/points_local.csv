@@ -1,0 +1,38 @@
+# The sample camera: 4K, 14th floor, a city road in Rzeszow, Poland.
+# X = north, Y = east, in metres. Read from a public 5 cm aerial photo (Geoportal, PL-2000 coordinates),
+# then shifted to a local origin: speed only needs differences. Group = road feature.
+u,v,X,Y,feature
+825.1,1672.4,973.35,826.01,zebra west
+850.7,1666.0,973.35,827.08,zebra west
+876.0,1660.1,973.35,828.06,zebra west
+900.7,1654.0,973.35,829.04,zebra west
+928.4,1647.6,973.35,830.04,zebra west
+2357.9,1375.0,965.00,883.74,zebra east
+2380.4,1370.7,964.79,884.74,zebra east
+2401.7,1366.7,964.67,885.71,zebra east
+2421.7,1363.6,964.45,886.65,zebra east
+2375.7,1393.2,963.46,883.48,zebra east
+2398.1,1388.9,963.30,884.45,zebra east
+2419.9,1384.9,963.20,885.42,zebra east
+2441.1,1381.4,962.95,886.38,zebra east
+1490.8,1190.3,997.74,860.26,zebra north
+1500.3,1198.6,996.58,860.35,zebra north
+1510.9,1208.0,995.49,860.49,zebra north
+1520.4,1216.3,994.49,860.56,zebra north
+1523.9,1187.4,997.24,861.68,zebra north
+1534.1,1196.0,996.11,861.81,zebra north
+1545.2,1204.9,995.04,861.92,zebra north
+1555.8,1213.2,994.04,862.01,zebra north
+2911.7,1642.8,939.46,888.29,arrow east road
+2975.8,1655.3,937.50,889.58,arrow east road
+2944.2,1662.5,937.96,888.46,arrow east road
+3301.3,1715.5,926.85,896.46,arrow east road 2
+3422.5,1747.5,922.35,898.54,arrow east road 2
+612.4,1365.0,1000.46,818.21,arrow ramp
+635.3,1363.3,1000.17,819.28,arrow ramp
+638.1,1378.5,999.17,819.21,arrow ramp
+744.4,1446.6,990.38,824.26,arrow ramp 2
+753.1,1480.0,987.67,824.50,arrow ramp 2
+775.6,1477.2,987.33,825.46,arrow ramp 2
+774.9,1499.0,985.71,825.21,arrow ramp 2
+1185.8,1282.5,995.15,845.30,lane line start

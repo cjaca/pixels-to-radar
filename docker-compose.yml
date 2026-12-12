@@ -1,0 +1,22 @@
+# Any Linux, Mac or Windows with Docker (the model runs on the processor).
+#
+#   docker compose up --build          # sample recording in a loop, http://localhost:8000
+#
+# Your own camera: put its address in config.local.yaml (see config.local.example.yaml)
+# and change `command` below to ["python", "app.py"].
+services:
+  speedcam:
+    build: .
+    image: pixels-to-radar
+    container_name: speedcam
+    command: ["python", "run_sample.py"]
+    ports:
+      # Only this computer can open the dashboard. "8000:8000" = the whole network
+      # (the dashboard has no password, so do that only in a network you trust).
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # The project folder is shared, so these stay on your disk:
+      # config.yaml, data/ (database, photos, clips), sample/, weights/.
+      - ./:/app
+    restart: unless-stopped
+    stop_grace_period: 15s

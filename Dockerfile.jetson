@@ -1,0 +1,39 @@
+# NVIDIA Jetson (JetPack 6 / L4T R36.x, for example Orin NX): the model runs on the Jetson's GPU.
+#
+# The PyTorch from PyPI has no CUDA for Jetson, so we start from the official Ultralytics
+# image for JetPack 6. It already has PyTorch, Ultralytics, OpenCV, TensorRT and ONNX;
+# we add only what is missing. The Jetson needs Docker with the `nvidia` runtime.
+#
+# Start: docker compose -f docker-compose.jetson.yml up -d --build
+FROM ultralytics/ultralytics:latest-jetson-jetpack6
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    YOLO_CONFIG_DIR=/app/data/ultralytics \
+    MPLCONFIGDIR=/tmp/matplotlib \
+    SPEEDCAM_DEVICE=cuda \
+    SPEEDCAM_WEB_HOST=0.0.0.0 \
+    # Without these, the thread pools of NumPy and PyTorch spin between frames: they take
+    # about 75 % of all cores and make detection about 3x slower (measured on an Orin NX:
+    # 7 -> 22 frames a second). The app has its own threads.
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    OMP_WAIT_POLICY=passive
+
+# ffmpeg: receives the camera stream, writes clips. python3-gi + gir: GStreamer from Python
+# for the Jetson's hardware video decoder (speedcam/nvdec.py).
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+        python3-gi gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Only the missing packages. Do not install requirements.txt here: pip would replace the
+# Jetson versions of PyTorch and OpenCV with ones that have no GPU support.
+RUN python3 -m pip install "flask>=3.0.0" "lap>=0.5.12" "ruamel.yaml>=0.18.0"
+
+COPY . .
+
+EXPOSE 8000
+
+CMD ["python3", "app.py"]

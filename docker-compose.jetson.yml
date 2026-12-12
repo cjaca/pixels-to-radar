@@ -1,0 +1,43 @@
+# NVIDIA Jetson (JetPack 6): everything runs on the Jetson, next to the camera.
+#
+#   docker compose -f docker-compose.jetson.yml up -d --build
+#   docker compose -f docker-compose.jetson.yml logs -f
+#
+# Put the camera address in config.local.yaml first. Dashboard: http://<jetson address>:8000
+# It is open to your whole network and has no password: keep the Jetson in a network you trust.
+services:
+  speedcam:
+    build:
+      context: .
+      dockerfile: Dockerfile.jetson
+    image: pixels-to-radar:jetson
+    container_name: speedcam
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    volumes:
+      - ./:/app
+    restart: unless-stopped
+    stop_grace_period: 15s
+
+  # Optional: record the original camera stream all day (10-minute files, no re-compression)
+  # to data/recordings/<day>/. Started on its own:
+  #
+  #   RECORD_UNTIL="2026-12-31 12:00" docker compose -f docker-compose.jetson.yml \
+  #       --profile record up -d recorder
+  #
+  # About 6-7 GB an hour at 4K and 15 Mb/s; stops by itself below 30 GB of free space.
+  recorder:
+    image: pixels-to-radar:jetson
+    container_name: speedcam-recorder
+    profiles: ["record"]
+    network_mode: host
+    volumes:
+      - ./:/app
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    environment:
+      TZ: ${RECORD_TZ:-UTC}
+      RECORD_UNTIL: ${RECORD_UNTIL:-}
+    command: ["python3", "-m", "tools.record_stream"]
+    restart: on-failure
+    stop_grace_period: 30s

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1015" />
+  <title>Captures — Speed Camera</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=12" />
+</head>
+<body class="dashboard">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>
+          <circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1><span class="brand-word">SPEED CAMERA</span><span class="brand-product">GALLERY</span></h1>
+        <span class="subtitle">Speeding captures · evidence gallery</span>
+      </div>
+    </div>
+    <nav class="topbar-actions">
+      <a class="nav-link" href="/">← Dashboard</a>
+      <a class="nav-link" href="/calibrate">Settings</a>
+    </nav>
+    <span id="gallery-meta" class="status-pill">—</span>
+  </header>
+
+  <main class="workspace gallery-workspace">
+    <section class="gallery-toolbar">
+      <div class="panel-head">
+        <span id="gallery-title" class="panel-title">Speeding captures</span>
+        <span id="gallery-threshold" class="panel-meta">—</span>
+      </div>
+      <div class="gallery-modes" role="tablist">
+        <button type="button" class="quality-btn" data-mode="latest">Latest captures</button>
+        <button type="button" class="quality-btn" data-mode="top-24h">Top 50 · 24 h</button>
+        <button type="button" class="quality-btn" data-mode="top-7d">Top 50 · 7 days</button>
+        <button type="button" class="quality-btn" data-mode="top-all">Top 50 · all</button>
+      </div>
+    </section>
+
+    <section id="gallery-grid" class="gallery-grid"></section>
+    <div id="gallery-empty" class="gallery-empty hidden">
+      <span class="gallery-empty-icon">▦</span>
+      <p>No captures yet.</p>
+      <small>Snapshots appear here when a vehicle exceeds the configured speed threshold.</small>
+    </div>
+    <div class="gallery-footer">
+      <button id="gallery-more" type="button" class="quality-btn hidden">Load more</button>
+    </div>
+  </main>
+
+{% include "_lightbox.html" %}
+
+  <script src="{{ url_for('static', filename='lightbox.js') }}?v=1"></script>
+  <script src="{{ url_for('static', filename='gallery.js') }}?v=6"></script>
+</body>
+</html>

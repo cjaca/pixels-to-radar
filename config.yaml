@@ -1,0 +1,241 @@
+# Settings. Restart the app after you change this file (changes on the /calibrate page work at once).
+#
+# The camera address does NOT belong here: put it in config.local.yaml (see config.local.example.yaml).
+# Everything below "speed", "roi" and "counting" describes ONE camera, the sample one.
+# For your own camera you have to make your own map: docs/BUILD-YOUR-OWN.md, section 4.
+
+camera:
+  # USB camera number (0, 1, ...), a video file, or an RTSP address. Keep it empty in this file:
+  # use config.local.yaml, SPEEDCAM_CAMERA_SOURCE or `python app.py --source my_video.mp4`.
+  source: ""
+  # Optional second, smaller stream of the same camera, only for the picture on the dashboard.
+  # It must show exactly the same view. Also belongs in config.local.yaml.
+  preview_source: ""
+  width: 3840                  # 0 x 0 = automatic (tries 4K)
+  height: 2160
+  calibration_ref_width: 3840  # picture size the map points below were clicked in
+  calibration_ref_height: 2160
+  fourcc: MJPG                 # for USB cameras: often needed at high resolutions
+  fps: 30
+  rotate: 0                    # turn the picture: 0, 90, 180 or 270 degrees
+
+detection:
+  # yolo26s-ft2.pt = small YOLO26 trained on this one road (in weights/).
+  # For another road start with a general model: yolo26s.pt, yolo26m.pt or yolo26l.pt (downloaded on first use).
+  model: yolo26s-ft2.pt
+  confidence: 0.05             # low on purpose: the tracker sorts out weak boxes; far cars and night cars score low
+  imgsz: 1536                  # picture size the model sees. Bigger = finds smaller (far) cars, slower
+  input_width: 0               # >0 = shrink the frame before everything else (saves processor, loses detail)
+  device: auto                 # auto | cpu | mps (Apple) | cuda (NVIDIA)
+  max_fps: 0                   # limit on model runs per second; 0 = every frame
+  # Idle gate: when nothing moves on the road and the last run saw no vehicle, the model rests.
+  # It still runs once every heartbeat_s as a check. Saves energy on an empty road.
+  idle_gate:
+    enabled: true
+    shadow: false              # true = skip nothing, only count what would be skipped (/api/stats, "gate")
+    diff_threshold: 6          # fixed part of the brightness-change limit for one pixel (0-255)
+    noise_k: 4                 # + this many times the usual flicker of that pixel (snow, night noise)
+    min_pixels: 10             # movement = a solid spot of at least this many pixels
+    hold_s: 1.5                # the model keeps running this long after the last movement
+    heartbeat_s: 1.0
+  # Changes only the picture the model sees, not the preview or the saved photos.
+  enhance:
+    enabled: false             # brighten shadows (gamma) and raise local contrast (CLAHE)
+    grayscale: true            # give the model a grey picture after dark; works even when "enabled" is false
+    gamma: 0.55                # below 1 brightens shadows (0.55-0.7 for night)
+    clahe_clip: 3.0            # strength of the local contrast (0 = off)
+    clahe_grid: 8
+    dark_only: true            # only when the scene is dark
+    dark_threshold: 150        # average brightness (0-255) below which the scene counts as dark
+  # Kinds of object to keep (COCO numbers): 1 bicycle, 2 car, 3 motorcycle, 5 bus, 7 truck.
+  vehicle_classes: [1, 2, 3, 5, 7]
+  # Cut the frame into overlapping tiles and run the model on each: finds tiny objects, much slower.
+  tiling:
+    enabled: false
+    rows: 2
+    cols: 2
+    overlap: 0.2
+    imgsz: 1536
+    nms_iou: 0.5               # when boxes from two tiles overlap more than this, keep one
+
+tracker:
+  # ground    = our own tracker, works in metres on the road (speedcam/ground_tracker.py)
+  # bytetrack = the standard one, works in pixels, from Ultralytics
+  type: ground
+  config: trackers/bytetrack_speedcam.yaml   # only used with type: bytetrack
+
+speed:
+  calibration:
+    # The map: the same points in the picture (pixels) and on the road (metres), in the same order.
+    # At least 4 pairs; 15-40 spread over the road are much better.
+    # world_crs: meters = [X, Y] in metres, wgs84 = [latitude, longitude] in degrees (e.g. from Google Maps).
+    # A third number, the height in metres, is optional (all points or none).
+    world_crs: meters
+    # The sample camera: 34 points from a public aerial photo, shifted to a local origin.
+    image_points:
+      - [825.1, 1672.4]
+      - [850.7, 1666]
+      - [876, 1660.1]
+      - [900.7, 1654]
+      - [928.4, 1647.6]
+      - [2357.9, 1375]
+      - [2380.4, 1370.7]
+      - [2401.7, 1366.7]
+      - [2421.7, 1363.6]
+      - [2375.7, 1393.2]
+      - [2398.1, 1388.9]
+      - [2419.9, 1384.9]
+      - [2441.1, 1381.4]
+      - [1490.8, 1190.3]
+      - [1500.3, 1198.6]
+      - [1510.9, 1208]
+      - [1520.4, 1216.3]
+      - [1523.9, 1187.4]
+      - [1534.1, 1196]
+      - [1545.2, 1204.9]
+      - [1555.8, 1213.2]
+      - [2911.7, 1642.8]
+      - [2975.8, 1655.3]
+      - [2944.2, 1662.5]
+      - [3301.3, 1715.5]
+      - [3422.5, 1747.5]
+      - [612.4, 1365]
+      - [635.3, 1363.3]
+      - [638.1, 1378.5]
+      - [744.4, 1446.6]
+      - [753.1, 1480]
+      - [775.6, 1477.2]
+      - [774.9, 1499]
+      - [1185.8, 1282.5]
+    world_points:
+      - [973.35, 826.01]
+      - [973.35, 827.08]
+      - [973.35, 828.06]
+      - [973.35, 829.04]
+      - [973.35, 830.04]
+      - [965.00, 883.74]
+      - [964.79, 884.74]
+      - [964.67, 885.71]
+      - [964.45, 886.65]
+      - [963.46, 883.48]
+      - [963.30, 884.45]
+      - [963.20, 885.42]
+      - [962.95, 886.38]
+      - [997.74, 860.26]
+      - [996.58, 860.35]
+      - [995.49, 860.49]
+      - [994.49, 860.56]
+      - [997.24, 861.68]
+      - [996.11, 861.81]
+      - [995.04, 861.92]
+      - [994.04, 862.01]
+      - [939.46, 888.29]
+      - [937.50, 889.58]
+      - [937.96, 888.46]
+      - [926.85, 896.46]
+      - [922.35, 898.54]
+      - [1000.46, 818.21]
+      - [1000.17, 819.28]
+      - [999.17, 819.21]
+      - [990.38, 824.26]
+      - [987.67, 824.50]
+      - [987.33, 825.46]
+      - [985.71, 825.21]
+      - [995.15, 845.30]
+    # Wide-angle lens model, made by `python -m tools.fit_lens --write`.
+    lens:
+      f: 2344.47
+      cx: 1920.0
+      cy: 1080.0
+      k1: -0.39376
+      k2: 0.1471
+  smoothing_window: 8          # speed = straight line through at least this many steps between frames ...
+  min_track_seconds: 0.35      # ... and at least this much time
+  max_speed_kmh: 300           # anything faster is a measuring error and is dropped
+  min_move_m: 1.0              # moved less than this within the window = standing still (0 km/h)
+  ema_alpha: 0.35              # extra smoothing of the shown speed (0.05 = strong, 1.0 = none)
+
+# The part of the picture to look at, as a polygon in pixels. The model sees only the box around it;
+# vehicles outside the polygon are ignored. Empty list = the whole frame.
+roi:
+  polygon:
+    - [3784, 1819]
+    - [1643, 1257]
+    - [1623, 1217]
+    - [130, 770]
+    - [0, 725]
+    - [0, 1080]
+    - [170, 1090]
+    - [390, 1240]
+    - [545, 1360]
+    - [690, 1480]
+    - [765, 1600]
+    - [815, 1720]
+    - [850, 1840]
+    - [865, 2154]
+    - [995, 2154]
+    - [980, 1880]
+    - [975, 1720]
+    - [1010, 1640]
+    - [1090, 1655]
+    - [1350, 1770]
+    - [1650, 1880]
+    - [1950, 1975]
+    - [2250, 2065]
+    - [2550, 2140]
+    - [2620, 2154]
+    - [3592, 2154]
+
+counting:
+  # A line across the road (two points in pixels). A vehicle is saved once, with its speed, when it
+  # crosses the line. Keep it inside the area covered by your map points.
+  line:
+    - [1439, 1132]
+    - [827, 1594]
+  forget_after_seconds: 5
+  direction_labels:            # swap the two words if the directions are the wrong way round
+    down: "outbound"
+    up: "inbound"
+
+storage:
+  database: data/speedcam.db   # SQLite: one row per vehicle
+
+# Photo and short video of every vehicle above a speed. See them at /gallery.
+capture:
+  enabled: true
+  min_speed_kmh: 80.0
+  dir: data/captures
+  max_files: 2000              # the oldest are deleted
+  max_width: 1920              # photo width in pixels (0 = full size)
+  jpeg_quality: 88
+  video:
+    enabled: true
+    pre_seconds: 5.0           # video before the measurement ...
+    post_seconds: 5.0          # ... and after it
+    fps: 15
+    width: 1280
+
+# Continuous recording (tools/record_stream.py) and the time zone of your camera.
+recordings:
+  dir: data/recordings
+  timezone: Europe/Warsaw      # used for the times on the dashboard and in the gallery
+
+web:
+  # 127.0.0.1 = only this computer can open the dashboard. 0.0.0.0 = everyone in your network can.
+  # There is no password, and /calibrate can change every setting: open it only in a network you trust.
+  host: 127.0.0.1
+  port: 8000
+  place: "Sample road, Rzeszów"  # shown in the dashboard header
+  live_preview: true           # live picture on the dashboard; measuring works without it too
+  stream_width: 1280
+  stream_quality: "1080"
+  stream_auto_label: "Auto (4K)"
+  jpeg_quality: 80
+  show_counting_line: true
+  # Calms flickering street lamps at night, only in the dashboard picture.
+  flicker_filter:
+    enabled: true
+    strength: 0.85             # 0 to 0.95
+    dark_only: true
+    dark_threshold: 110
+    motion_threshold: 0.10     # lower = less smearing behind moving cars, higher = calmer lamps

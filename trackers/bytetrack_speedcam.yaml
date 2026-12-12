@@ -1,0 +1,19 @@
+# ByteTrack tuned for a speed camera (fast, blurred cars at night).
+# Use it with  tracker.config: trackers/bytetrack_speedcam.yaml  in config.yaml,
+# together with a low detection.confidence (0.05): the model must pass weak boxes on.
+#
+# Why (measured on 10 min of recorded night video, tools/analyze_misses.py):
+#  * at night a moving car is smeared, the model gives it 0.05-0.25 confidence;
+#    the default thresholds (0.25 to start a track) never start one,
+#  * fuse_score multiplies box overlap by the score: overlap 0.5 x score 0.2 = 0.1,
+#    the default match limit (cost 0.8, i.e. IoU*score > 0.2) drops the match and the
+#    car gets a new ID every few frames, so it never crosses the counting line as one.
+# Result: cars counted at the line 24 -> 27 of 37, fast cars (100+ km/h) keep one ID
+# for 74 % of their pass instead of 34 %.
+tracker_type: bytetrack
+track_high_thresh: 0.1   # first-stage matching for boxes above this score (default 0.25)
+track_low_thresh: 0.05   # second stage picks up weaker boxes (default 0.1)
+new_track_thresh: 0.08   # start a new track from a box this confident (default 0.25)
+track_buffer: 30         # frames a lost track is kept (~1.4 s at 22 fps)
+match_thresh: 0.95       # accept matches with IoU*score > 0.05 (default 0.8 -> > 0.2)
+fuse_score: True

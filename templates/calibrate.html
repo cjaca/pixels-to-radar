@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Settings — Speed Camera</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='calibrate.css') }}?v=24" />
+</head>
+<body class="calib-page">
+  <header>
+    <h1>Settings</h1>
+    <a class="badge" href="/">← dashboard</a>
+  </header>
+
+  <div class="settings-shell">
+  <nav class="page-tabs" role="tablist">
+    <button type="button" class="page-tab active" data-page="calibration" role="tab" aria-selected="true">
+      <svg class="page-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M9 12h6"/>
+      </svg>
+      <span class="page-tab-label">Calibration</span>
+    </button>
+    <button type="button" class="page-tab" data-page="camera" role="tab">
+      <svg class="page-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path d="M4 7h4l2-3h4l2 3h4v12H4V7z"/><circle cx="12" cy="13" r="3.5"/>
+      </svg>
+      <span class="page-tab-label">Camera</span>
+      <span class="page-tab-badge" id="badge-camera"></span>
+    </button>
+    <button type="button" class="page-tab" data-page="detection" role="tab">
+      <svg class="page-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path d="M12 3c4 0 7 2.5 7 6s-3 6-7 6-7-2.5-7-6 3-6 7-6z"/><path d="M5 21c0-4 3.5-6 7-6s7 2 7 6"/>
+      </svg>
+      <span class="page-tab-label">Detection</span>
+      <span class="page-tab-badge" id="badge-detection"></span>
+    </button>
+    <button type="button" class="page-tab" data-page="stream" role="tab">
+      <svg class="page-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/>
+      </svg>
+      <span class="page-tab-label">Stream</span>
+      <span class="page-tab-badge" id="badge-stream"></span>
+    </button>
+    <button type="button" class="page-tab" data-page="captures" role="tab">
+      <svg class="page-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path d="M4 7h3l2-2h6l2 2h3v12H4V7z"/><circle cx="12" cy="13" r="3"/><path d="M19 4v3M21 5.5h-4" stroke-width="1.4"/>
+      </svg>
+      <span class="page-tab-label">Captures</span>
+    </button>
+  </nav>
+
+  <!-- ========== CALIBRATION: canvas + geometry only ========== -->
+  <main class="page-view" id="page-calibration" role="tabpanel">
+    <div class="calib-main">
+      <section class="canvas-card">
+        <canvas id="canvas"></canvas>
+        <div class="canvas-hint" id="hint"></div>
+      </section>
+
+      <aside class="panel">
+        <div class="mode-switch">
+          <button class="mode-btn active" data-mode="roi">Area (ROI)</button>
+          <button class="mode-btn" data-mode="line">Line</button>
+          <button class="mode-btn" data-mode="calib">Speed</button>
+        </div>
+
+        <div class="mode-pane" id="pane-roi">
+          <p>Outline a polygon around the road section (min. 3 points). The rest of the image will be ignored.</p>
+          <div class="row"><span>Points:</span><b id="roi-count">0</b></div>
+        </div>
+
+        <div class="mode-pane hidden" id="pane-line">
+          <p>Click <b>2 points</b> across the lanes — passages are counted here.</p>
+          <div class="row"><span>Points:</span><b id="line-count">0</b></div>
+        </div>
+
+        <div class="mode-pane hidden" id="pane-calib">
+          <p>Click <b>4+ points</b> on the road and enter their map coordinates. With <b>8–40 points</b> spread over the whole road the app can also fit the <b>lens model</b> (wide-angle barrel distortion) — much more accurate than 4 points.</p>
+          <label class="crs-row">Coordinate system:
+            <select id="crs">
+              <option value="meters">meters (XY / PL-2000 / PL-1992 / UTM)</option>
+              <option value="wgs84">WGS 84 (lat, lon in degrees)</option>
+            </select>
+          </label>
+          <label class="crs-row chk">
+            <input id="use-elevation" type="checkbox" />
+            <span>Use terrain elevation (m a.s.l.)</span>
+          </label>
+          <table id="calib-table">
+            <thead><tr><th>#</th><th id="c1">X [m]</th><th id="c2">Y [m]</th><th id="c3" class="hidden">Elev [m]</th><th title="Cross-validated error of this point (after fitting the lens model)">Err</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="lens-box">
+            <div id="lens-status" class="hint-small"></div>
+            <div class="lens-actions">
+              <button id="lens-fit" type="button" title="Uses the SAVED points — save calibration first">Fit lens model</button>
+              <button id="lens-clear" type="button">Remove lens model</button>
+            </div>
+          </div>
+          <p class="hint-small">Elevation (metres above sea level) lets speed account for road slope — distances are measured along the slope, not its flat projection.</p>
+        </div>
+
+        <div class="actions">
+          <button id="undo" type="button">Undo point</button>
+          <button id="clear" type="button">Clear mode</button>
+          <button id="reload" type="button">Refresh preview</button>
+          <button id="save" type="button" class="primary">Save calibration</button>
+        </div>
+        <div id="status" class="save-status"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ========== CAMERA: separate view ========== -->
+  <main class="page-view hidden" id="page-camera" role="tabpanel">
+    <div class="settings-page">
+      <h2>Camera</h2>
+      <p class="page-lead">Choose the video source and capture resolution.</p>
+
+      <div class="settings-grid">
+        <div class="settings-block">
+          <label class="set-row">Source
+            <select id="camera"></select>
+          </label>
+          <label class="set-row">Camera resolution
+            <select id="camera-res">
+              <option value="auto">Auto (highest available)</option>
+              <option value="2160">4K (3840×2160)</option>
+              <option value="1080">1080p (1920×1080)</option>
+              <option value="720">720p (1280×720)</option>
+            </select>
+          </label>
+          <p id="camera-res-hint" class="hint-small"></p>
+          <label class="set-row">RTSP / URL (optional)
+            <input id="camera-url" type="text" placeholder="rtsp://user:pass@192.168.1.10:554/..." />
+          </label>
+          <label class="set-row">Preview substream URL (optional)
+            <input id="preview-url" type="text" placeholder="rtsp://… a light 1080p stream, only for the preview" />
+          </label>
+          <p class="hint-small">If set, the live preview decodes this lighter stream while detection keeps using the main source (e.g. 4K) — a smooth preview without losing detection quality. Must share the same field of view (UniFi substreams do).</p>
+        </div>
+      </div>
+
+      <div id="camera-previews" class="camera-previews camera-previews-wide"></div>
+
+      <div class="page-actions">
+        <button id="refresh-cameras" type="button">Refresh list</button>
+        <button id="apply-camera" type="button" class="primary">Apply camera</button>
+      </div>
+      <div id="cam-status" class="save-status"></div>
+    </div>
+  </main>
+
+  <!-- ========== DETECTION: separate view ========== -->
+  <main class="page-view hidden" id="page-detection" role="tabpanel">
+    <div class="settings-page">
+      <h2>Detection</h2>
+      <p class="page-lead">YOLO model and inference parameters — they affect speed and sensitivity.</p>
+
+      <div class="settings-grid">
+        <div class="settings-block">
+          <label class="set-row">Model
+            <select id="model"></select>
+          </label>
+          <label class="set-row">Analysis resolution (imgsz)
+            <select id="imgsz">
+              <option value="640">640 px</option>
+              <option value="768">768 px</option>
+              <option value="960">960 px</option>
+              <option value="1280">1280 px</option>
+              <option value="1536">1536 px</option>
+              <option value="1920">1920 px</option>
+              <option value="2560">2560 px</option>
+            </select>
+          </label>
+          <label class="set-row">Detection rate (max FPS)
+            <select id="max-fps">
+              <option value="0">Unlimited (every frame)</option>
+              <option value="30">30 FPS</option>
+              <option value="25">25 FPS</option>
+              <option value="20">20 FPS</option>
+              <option value="15">15 FPS</option>
+              <option value="12">12 FPS</option>
+              <option value="10">10 FPS</option>
+              <option value="8">8 FPS</option>
+              <option value="5">5 FPS</option>
+            </select>
+          </label>
+          <p class="hint-small">Caps how often YOLO runs (saves GPU). Browser preview keeps camera FPS with the last bounding boxes. If detect FPS stays below the cap, the model is the bottleneck.</p>
+          <label class="set-row chk">
+            <input id="tiling" type="checkbox" />
+            <span>Tiling — more sensitive to small objects, slower</span>
+          </label>
+          <label class="set-row chk">
+            <input id="enhance" type="checkbox" />
+            <span>Low-light enhancement — helps detect dark vehicles at night</span>
+          </label>
+          <label class="set-row chk">
+            <input id="enhance-grayscale" type="checkbox" />
+            <span>Grayscale after dusk — feed B&amp;W to the model (mimics night mode)</span>
+          </label>
+          <label class="set-row">Enhancement strength
+            <select id="enhance-strength">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <p class="hint-small">Brightens shadows (gamma) and boosts local contrast (CLAHE) on the frame sent to the model only — preview and recordings are untouched. Applies in dark scenes.</p>
+        </div>
+      </div>
+
+      <div class="page-actions">
+        <button id="apply-detection" type="button" class="primary">Apply detection</button>
+      </div>
+      <div id="det-status" class="save-status"></div>
+      <p class="hint-small">Recommended at 1080p: yolo26s.pt, imgsz 960, tiling off. YOLO26 runs NMS-free end-to-end (lower latency).</p>
+    </div>
+  </main>
+
+  <!-- ========== STREAM: browser preview filters ========== -->
+  <main class="page-view hidden" id="page-stream" role="tabpanel">
+    <div class="settings-page">
+      <h2>Stream</h2>
+      <p class="page-lead">Filters applied to the browser preview only — they don't affect detection, counting or recording.</p>
+
+      <div class="settings-grid">
+        <div class="settings-block">
+          <label class="set-row chk">
+            <input id="show-line" type="checkbox" />
+            <span>Show counting line overlay</span>
+          </label>
+          <p class="hint-small">Toggles the counting line drawn on the preview. Counting itself keeps running either way.</p>
+          <label class="set-row chk">
+            <input id="flicker-enabled" type="checkbox" />
+            <span>Reduce light flicker (lamps at night)</span>
+          </label>
+          <label class="set-row">Flicker filter strength
+            <select id="flicker-strength">
+              <option value="0.5">Low</option>
+              <option value="0.7">Medium</option>
+              <option value="0.85">High</option>
+            </select>
+          </label>
+          <label class="set-row chk">
+            <input id="flicker-dark-only" type="checkbox" />
+            <span>Apply only when the scene is dark (night)</span>
+          </label>
+          <p class="hint-small">Temporally averages static areas to cancel residual lamp flicker, while keeping moving vehicles sharp (no ghosting). Adds a little CPU to the preview encoder.</p>
+        </div>
+      </div>
+
+      <div class="page-actions">
+        <button id="apply-stream" type="button" class="primary">Apply stream</button>
+      </div>
+      <div id="stream-status" class="save-status"></div>
+    </div>
+  </main>
+
+  <!-- ========== CAPTURES: speeding snapshots ========== -->
+  <main class="page-view hidden" id="page-captures" role="tabpanel">
+    <div class="settings-page">
+      <h2>Captures</h2>
+      <p class="page-lead">Save an annotated snapshot whenever a vehicle crosses the counting line above a speed threshold. Browse them with timestamps in the gallery.</p>
+
+      <div class="settings-grid">
+        <div class="settings-block">
+          <label class="set-row chk">
+            <input id="capture-enabled" type="checkbox" />
+            <span>Capture snapshots of speeding vehicles</span>
+          </label>
+          <label class="set-row">Speed threshold (km/h)
+            <input id="capture-min-speed" type="number" min="1" max="400" step="1" value="100" />
+          </label>
+          <p class="hint-small">Each snapshot includes the timestamp and measured speed, with the offending vehicle highlighted. View them in the <a href="/gallery">gallery</a>.</p>
+        </div>
+
+        <div class="settings-block">
+          <label class="set-row chk">
+            <input id="capture-video-enabled" type="checkbox" />
+            <span>Also record a video clip around each measurement</span>
+          </label>
+          <label class="set-row">Seconds before
+            <input id="capture-video-pre" type="number" min="0" max="30" step="1" value="5" />
+          </label>
+          <label class="set-row">Seconds after
+            <input id="capture-video-post" type="number" min="0" max="30" step="1" value="5" />
+          </label>
+          <p class="hint-small">Keeps a rolling buffer of recent frames in memory and saves an .mp4 spanning the pre-roll and post-roll, attached to the same gallery entry. Higher seconds use more memory.</p>
+        </div>
+      </div>
+
+      <div class="page-actions">
+        <a href="/gallery" class="btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center">Open gallery</a>
+        <button id="apply-captures" type="button" class="primary">Apply captures</button>
+      </div>
+      <div id="captures-status" class="save-status"></div>
+    </div>
+  </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='calibrate.js') }}?v=24"></script>
+</body>
+</html>

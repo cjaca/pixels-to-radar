@@ -176,6 +176,9 @@ docker compose up --build                                  # any computer, sampl
 docker compose -f docker-compose.jetson.yml up -d --build  # NVIDIA Jetson with JetPack 6, your camera
 ```
 
+The Docker files come from our own setup, but they have not been tested in this repository yet. If something does not
+work, use the Quick start above and open an issue.
+
 On a Jetson Orin NX 16 GB the app checks all 30 frames a second of a 4K stream at about 18 W.
 How we got there: [workshop/09_jetson.md](workshop/09_jetson.md).
 
